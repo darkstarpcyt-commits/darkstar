@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DGG ESPORTS | Official Free Fire Tournament (Online Sync)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            orbitron: ['Orbitron', 'sans-serif'],
+            rajdhani: ['Rajdhani', 'sans-serif'],
+            inter: ['Inter', 'sans-serif'],
+          },
+          colors: {
+            obsidian: '#050508',
+            surface: '#0c0b14',
+            card: '#11101d',
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    body {
+      background-color: #050508;
+      color: #e2e8f0;
+      font-family: 'Inter', sans-serif;
+      background-image:
+        radial-gradient(circle at 12% 10%, rgba(147, 51, 234, 0.16) 0%, transparent 40%),
+        radial-gradient(circle at 88% 15%, rgba(34, 211, 238, 0.12) 0%, transparent 38%);
+      background-attachment: fixed;
+      overflow-x: hidden;
+    }
+    .neon-border {
+      border: 1px solid rgba(168, 85, 247, 0.35);
+      box-shadow: 0 0 18px rgba(147, 51, 234, 0.14);
+    }
+    .neon-border-cyan {
+      border: 1px solid rgba(34, 211, 238, 0.4);
+      box-shadow: 0 0 20px rgba(34, 211, 238, 0.15);
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, #7e22ce 0%, #9333ea 45%, #2563eb 100%);
+      box-shadow: 0 4px 20px rgba(147, 51, 234, 0.4);
+    }
+    .watermark-logo {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      width: min(75vw, 520px);
+      transform: translate(-50%, -50%);
+      opacity: 0.04;
+      pointer-events: none;
+      z-index: -1;
+    }
+    .app-modal { display: none; pointer-events: none; }
+    .app-modal.is-open { display: flex; pointer-events: auto; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col relative">
+  <img src="WhatsApp Image 2026-12-19 at 8.23.35 AM_2.jpeg" onerror="this.style.display='none'" alt="Watermark" class="watermark-logo rounded-full object-contain" />
+  <div id="toast-container" class="fixed top-4 right-4 z-[100] flex flex-col gap-2 max-w-xs w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- Cloud Setup Banner (shown until Supabase URL & Anon Key are configured) -->
+  <div id="cloud-setup-banner" class="bg-amber-950/90 border-b border-amber-400/40 text-amber-100 text-xs py-2.5 px-4">
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
+      <span><strong>Online Sync Setup:</strong> Connect your free Supabase project so all players see live slots &amp; your leaderboard.</span>
+      <button type="button" id="btn-open-cloud-modal" class="cursor-pointer px-3 py-1 rounded-lg bg-amber-400 text-black font-orbitron font-bold text-[11px] uppercase">Configure Supabase</button>
+    </div>
+  </div>
+
+  <!-- HEADER -->
+  <header class="sticky top-0 z-40 backdrop-blur-xl bg-obsidian/90 border-b border-purple-500/25">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+      <button type="button" data-action="go-tab" data-tab="register" class="flex items-center gap-3 text-left cursor-pointer">
+        <img src="WhatsApp Image 2026-12-19 at 8.23.35 AM_2.jpeg" onerror="this.onerror=null;this.src='https://placehold.co/120x120/0a0912/a855f7?text=DGG';" alt="DGG ESPORTS" class="w-12 h-12 rounded-xl object-cover border border-purple-400/60" />
+        <div>
+          <h1 class="font-orbitron font-black text-xl text-white leading-none">DGG <span class="text-cyan-400">ESPORTS</span></h1>
+          <p class="font-rajdhani text-xs tracking-[0.2em] text-violet-300 uppercase mt-0.5">Online Sync • Free Fire Arena</p>
+        </div>
+      </button>
+
+      <nav class="flex items-center gap-1.5 overflow-x-auto">
+        <button type="button" data-action="go-tab" data-tab="register" class="nav-btn cursor-pointer px-3.5 py-2 rounded-xl font-rajdhani font-bold uppercase text-sm">Register</button>
+        <button type="button" data-action="go-tab" data-tab="teams" class="nav-btn cursor-pointer px-3.5 py-2 rounded-xl font-rajdhani font-bold uppercase text-sm">Team List</button>
+        <button type="button" data-action="go-tab" data-tab="leaderboard" class="nav-btn cursor-pointer px-3.5 py-2 rounded-xl font-rajdhani font-bold uppercase text-sm">Leaderboard</button>
+        <button type="button" data-action="go-tab" data-tab="admin" class="nav-btn cursor-pointer px-3.5 py-2 rounded-xl font-rajdhani font-bold uppercase text-sm">Admin</button>
+      </nav>
+    </div>
+
+    <div class="bg-surface/90 border-t border-white/5">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2 grid grid-cols-2 md:grid-cols-4 gap-3 text-center text-xs">
+        <div class="bg-card/70 rounded-lg py-1.5 px-3 border border-purple-500/20">Total Slots: <strong id="stat-total-slots" class="font-orbitron text-white">12</strong></div>
+        <div class="bg-card/70 rounded-lg py-1.5 px-3 border border-cyan-500/25">Filled: <strong id="stat-filled-slots" class="font-orbitron text-cyan-300">0 / 12</strong></div>
+        <div class="bg-card/70 rounded-lg py-1.5 px-3 border border-violet-500/25">Entry Fee: <strong id="stat-entry-fee" class="font-orbitron text-violet-300">₹100</strong></div>
+        <div class="bg-card/70 rounded-lg py-1.5 px-3 border border-amber-500/25">Prize Pool: <strong id="stat-prize-pool" class="font-orbitron text-amber-300">₹1,000</strong></div>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    <!-- REGISTER -->
+    <section id="tab-register" class="tab-panel">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-7 neon-border rounded-2xl bg-card/90 p-6">
+          <h2 id="hero-tournament-title" class="font-orbitron font-black text-2xl text-white mb-1">DGG ESPORTS FREE FIRE CUP</h2>
+          <p class="text-xs text-slate-400 mb-5">Pay to <span id="hero-upi-text" class="font-mono text-cyan-300">vinithamurugan1022-1@okicici</span> and submit your UTR to lock your slot online.</p>
+          <form id="registration-form" class="space-y-4">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <input id="reg-team-name" type="text" required maxlength="30" placeholder="Team / Squad Name *" class="px-4 py-3 rounded-xl bg-obsidian border border-purple-500/30 text-white text-sm outline-none focus:border-cyan-400" />
+              <input id="reg-captain-name" type="text" required maxlength="30" placeholder="Captain / IGL Name *" class="px-4 py-3 rounded-xl bg-obsidian border border-purple-500/30 text-white text-sm outline-none focus:border-cyan-400" />
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <input id="reg-phone" type="tel" required pattern="[0-9]{10}" maxlength="10" placeholder="10-digit WhatsApp *" class="px-4 py-3 rounded-xl bg-obsidian border border-purple-500/30 text-white text-sm outline-none focus:border-cyan-400" />
+              <input id="reg-igl-uid" type="text" required maxlength="15" placeholder="IGL Free Fire UID *" class="px-4 py-3 rounded-xl bg-obsidian border border-purple-500/30 text-white text-sm font-mono outline-none focus:border-cyan-400" />
+            </div>
+            <select id="reg-slot-select" class="w-full px-4 py-3 rounded-xl bg-obsidian border border-cyan-500/35 text-white text-sm font-orbitron outline-none">
+              <option value="">Auto-assign next available slot</option>
+            </select>
+            <button type="submit" class="w-full cursor-pointer btn-primary py-3.5 rounded-xl font-orbitron font-bold text-sm uppercase text-white">
+              Proceed to UPI Payment (<span id="btn-fee-badge">₹100</span>)
+            </button>
+          </form>
+        </div>
+
+        <div class="lg:col-span-5 neon-border-cyan rounded-2xl bg-card/90 p-6">
+          <h3 class="font-orbitron font-bold text-base text-white mb-4">Live Slot Grid</h3>
+          <div id="quick-slot-grid" class="grid grid-cols-4 gap-2"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TEAM LIST -->
+    <section id="tab-teams" class="tab-panel hidden">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-5">
+        <h2 class="font-orbitron font-black text-2xl text-white">Live Team List</h2>
+        <input id="team-search-input" type="text" placeholder="Search team or slot..." class="px-4 py-2.5 rounded-xl bg-card border border-purple-500/35 text-white text-sm outline-none focus:border-cyan-400 w-full sm:w-72" />
+      </div>
+      <div id="team-slots-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"></div>
+    </section>
+
+    <!-- LEADERBOARD -->
+    <section id="tab-leaderboard" class="tab-panel hidden">
+      <h2 class="font-orbitron font-black text-2xl text-white mb-4">Official Leaderboard</h2>
+      <div class="neon-border rounded-2xl bg-card/90 overflow-x-auto">
+        <table class="w-full text-left border-collapse min-w-[640px]">
+          <thead>
+            <tr class="bg-obsidian/90 border-b border-purple-500/30 text-xs font-rajdhani uppercase text-violet-200">
+              <th class="py-3.5 px-4 text-center">Rank</th>
+              <th class="py-3.5 px-4">Team</th>
+              <th class="py-3.5 px-3 text-center">Slot</th>
+              <th class="py-3.5 px-3 text-center">Matches</th>
+              <th class="py-3.5 px-3 text-center">Booyah</th>
+              <th class="py-3.5 px-3 text-center">Kills</th>
+              <th class="py-3.5 px-3 text-center">Place</th>
+              <th class="py-3.5 px-4 text-center text-cyan-300">Total</th>
+            </tr>
+          </thead>
+          <tbody id="leaderboard-tbody" class="divide-y divide-white/5 text-sm"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ADMIN -->
+    <section id="tab-admin" class="tab-panel hidden">
+      <div id="admin-login-box" class="max-w-md mx-auto neon-border rounded-3xl bg-card/95 p-7 text-center">
+        <h2 class="font-orbitron font-bold text-xl text-white mb-2">Admin Login</h2>
+        <form id="admin-login-form" class="space-y-4">
+          <input id="admin-pin-input" type="password" required placeholder="Enter Admin PIN" class="w-full px-4 py-3 rounded-xl bg-obsidian border border-purple-500/40 text-center font-orbitron text-white outline-none" />
+          <button type="submit" class="w-full cursor-pointer btn-primary py-3 rounded-xl font-orbitron font-bold text-sm uppercase text-white">Unlock</button>
+        </form>
+      </div>
+
+      <div id="admin-dashboard" class="hidden space-y-6">
+        <div class="flex items-center justify-between bg-card/90 neon-border rounded-2xl p-4">
+          <span class="font-orbitron font-bold text-emerald-300">Admin Unlocked (Online Sync)</span>
+          <button type="button" id="btn-admin-logout" class="cursor-pointer px-4 py-2 rounded-xl bg-rose-500/20 border border-rose-400/40 text-rose-200 text-xs font-orbitron uppercase">Lock</button>
+        </div>
+
+        <div class="neon-border rounded-2xl bg-card/90 overflow-x-auto">
+          <table class="w-full text-left border-collapse min-w-[700px]">
+            <thead>
+              <tr class="bg-obsidian/80 text-xs font-rajdhani uppercase text-violet-200 border-b border-white/10">
+                <th class="py-3 px-4">Slot & Team</th>
+                <th class="py-3 px-2 text-center">Matches</th>
+                <th class="py-3 px-2 text-center">Booyah</th>
+                <th class="py-3 px-2 text-center">Kills</th>
+                <th class="py-3 px-2 text-center">Place</th>
+                <th class="py-3 px-4 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="admin-scores-tbody" class="divide-y divide-white/5 text-sm"></tbody>
+          </table>
+        </div>
+
+        <form id="admin-settings-form" class="neon-border rounded-2xl bg-card/90 p-6 grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <input id="set-title" type="text" required placeholder="Tournament Title" class="px-3.5 py-2.5 rounded-xl bg-obsidian border border-white/15 text-sm text-white" />
+          <input id="set-upi" type="text" required placeholder="UPI ID" class="px-3.5 py-2.5 rounded-xl bg-obsidian border border-white/15 text-sm text-cyan-200 font-mono" />
+          <input id="set-pin" type="text" required placeholder="Admin PIN" class="px-3.5 py-2.5 rounded-xl bg-obsidian border border-white/15 text-sm text-amber-200 font-mono" />
+          <input id="set-fee" type="number" min="1" required placeholder="Entry Fee" class="px-3.5 py-2.5 rounded-xl bg-obsidian border border-white/15 text-sm text-white" />
+          <input id="set-prize" type="number" min="0" required placeholder="Prize Pool" class="px-3.5 py-2.5 rounded-xl bg-obsidian border border-white/15 text-sm text-white" />
+          <input id="set-slots" type="number" min="4" max="48" required placeholder="Total Slots" class="px-3.5 py-2.5 rounded-xl bg-obsidian border border-white/15 text-sm text-white" />
+          <button type="submit" class="sm:col-span-3 cursor-pointer btn-primary py-3 rounded-xl font-orbitron font-bold text-sm uppercase text-white">Save Online Settings</button>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <!-- PAYMENT MODAL -->
+  <div id="payment-modal" class="app-modal fixed inset-0 z-50 items-center justify-center bg-black/80 p-4">
+    <div class="neon-border-cyan rounded-3xl bg-surface max-w-md w-full p-6 relative">
+      <button type="button" id="btn-close-payment" class="cursor-pointer absolute top-4 right-4 text-slate-300">✕</button>
+      <h3 class="font-orbitron font-black text-xl text-white text-center mb-2">UPI Checkout</h3>
+      <p id="modal-team-summary" class="text-xs text-cyan-300 text-center mb-4"></p>
+      <div class="bg-white rounded-2xl p-3 w-44 h-44 mx-auto mb-4 flex items-center justify-center">
+        <img id="upi-qr-img" src="" alt="UPI QR" class="w-full h-full object-contain" />
+      </div>
+      <div class="flex items-center justify-between bg-obsidian border border-cyan-500/35 rounded-xl p-3 mb-4">
+        <span id="upi-id-text" class="font-mono text-sm text-cyan-200 truncate">vinithamurugan1022-1@okicici</span>
+        <button type="button" id="btn-copy-upi" class="cursor-pointer px-3 py-1.5 rounded-lg bg-cyan-500/20 text-cyan-200 text-xs font-orbitron">COPY</button>
+      </div>
+      <a id="upi-deep-link" href="#" class="block text-center py-3 rounded-xl bg-emerald-600 text-white font-orbitron font-bold text-xs uppercase mb-4">Open UPI App</a>
+      <form id="utr-confirm-form" class="space-y-3">
+        <input id="utr-input" type="text" required minlength="8" maxlength="20" placeholder="Enter 12-Digit UTR *" class="w-full px-4 py-3 rounded-xl bg-obsidian border border-purple-500/40 text-white font-mono text-sm outline-none" />
+        <button type="submit" class="w-full cursor-pointer btn-primary py-3 rounded-xl font-orbitron font-bold text-sm uppercase text-white">Confirm &amp; Lock Slot Online</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- SUPABASE CONFIG MODAL -->
+  <div id="cloud-modal" class="app-modal fixed inset-0 z-50 items-center justify-center bg-black/80 p-4">
+    <div class="neon-border rounded-3xl bg-surface max-w-md w-full p-6 relative">
+      <button type="button" id="btn-close-cloud" class="cursor-pointer absolute top-4 right-4 text-slate-300">✕</button>
+      <h3 class="font-orbitron font-bold text-lg text-white mb-2">Connect Supabase (Online DB)</h3>
+      <p class="text-xs text-slate-400 mb-4">Run <code class="text-cyan-300">supabase-online.sql</code> in Supabase SQL Editor, then paste your Project URL and anon key.</p>
+      <form id="cloud-form" class="space-y-3">
+        <input id="sb-url" type="url" required placeholder="https://xxxx.supabase.co" class="w-full px-4 py-2.5 rounded-xl bg-obsidian border border-white/15 text-white text-sm font-mono" />
+        <input id="sb-key" type="text" required placeholder="Supabase anon public key" class="w-full px-4 py-2.5 rounded-xl bg-obsidian border border-white/15 text-white text-sm font-mono" />
+        <button type="submit" class="w-full cursor-pointer btn-primary py-3 rounded-xl font-orbitron font-bold text-xs uppercase text-white">Save &amp; Sync Online</button>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      const DEFAULT_UPI = 'vinithamurugan1022-1@okicici';
+      const DEFAULT_PIN = 'dgg2026';
+      const CFG_STORAGE = 'dgg_supabase_cfg_v1';
+
+      let sb = null;
+      let settings = { title: 'DGG ESPORTS FREE FIRE CUP', entryFee: 100, prizePool: 1000, totalSlots: 12, upiId: DEFAULT_UPI, adminPin: DEFAULT_PIN };
+      let teamsData = [];
+      let pendingReg = null;
+      let isAdmin = false;
+
+      function toast(msg, type = 'info') {
+        const el = document.createElement('div');
+        const cls = type === 'error' ? 'bg-rose-950 border-rose-400 text-rose-200' : 'bg-indigo-950 border-cyan-400 text-cyan-200';
+        el.className = `pointer-events-auto border rounded-xl px-4 py-3 text-xs font-medium shadow-xl ${cls}`;
+        el.textContent = msg;
+        document.getElementById('toast-container').appendChild(el);
+        setTimeout(() => el.remove(), 3000);
+      }
+
+      function esc(s) {
+        return String(s || '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+      }
+
+      function openModal(id) { document.getElementById(id).classList.add('is-open'); }
+      function closeModal(id) { document.getElementById(id).classList.remove('is-open'); }
+
+      function switchTab(tab) {
+        document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('hidden', p.id !== `tab-${tab}`));
+        document.querySelectorAll('.nav-btn').forEach(b => {
+          b.className = b.dataset.tab === tab
+            ? 'nav-btn cursor-pointer px-3.5 py-2 rounded-xl font-rajdhani font-bold uppercase text-sm bg-purple-600 text-white'
+            : 'nav-btn cursor-pointer px-3.5 py-2 rounded-xl font-rajdhani font-bold uppercase text-sm bg-white/5 text-slate-300';
+        });
+      }
+
+      function getNextOpenSlot() {
+        const taken = new Set(teamsData.map(t => Number(t.slot)));
+        for (let i = 1; i <= settings.totalSlots; i++) if (!taken.has(i)) return i;
+        return null;
+      }
+
+      function renderAll() {
+        document.getElementById('stat-total-slots').textContent = settings.totalSlots;
+        document.getElementById('stat-filled-slots').textContent = `${teamsData.length} / ${settings.totalSlots}`;
+        document.getElementById('stat-entry-fee').textContent = `₹${settings.entryFee}`;
+        document.getElementById('stat-prize-pool').textContent = `₹${Number(settings.prizePool).toLocaleString('en-IN')}`;
+        document.getElementById('hero-tournament-title').textContent = settings.title;
+        document.getElementById('hero-upi-text').textContent = settings.upiId;
+        document.getElementById('upi-id-text').textContent = settings.upiId;
+        document.getElementById('btn-fee-badge').textContent = `₹${settings.entryFee}`;
+
+        const taken = new Map(teamsData.map(t => [Number(t.slot), t]));
+        const sel = document.getElementById('reg-slot-select');
+        sel.innerHTML = `<option value="">Auto-assign next available slot</option>` +
+          Array.from({ length: settings.totalSlots }, (_, i) => i + 1)
+            .filter(s => !taken.has(s))
+            .map(s => `<option value="${s}">Slot #${s} (Open)</option>`).join('');
+
+        document.getElementById('quick-slot-grid').innerHTML = Array.from({ length: settings.totalSlots }, (_, i) => i + 1)
+          .map(s => taken.has(s)
+            ? `<div class="rounded-lg py-2 text-center bg-rose-500/20 border border-rose-500/40 text-rose-300 text-xs font-orbitron">#${s}</div>`
+            : `<button type="button" data-pick-slot="${s}" class="cursor-pointer rounded-lg py-2 text-center bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 text-xs font-orbitron">#${s}</button>`
+          ).join('');
+
+        const q = (document.getElementById('team-search-input').value || '').trim().toLowerCase();
+        document.getElementById('team-slots-grid').innerHTML = Array.from({ length: settings.totalSlots }, (_, i) => i + 1)
+          .filter(s => !q || `slot ${s}`.includes(q) || (taken.get(s)?.teamName || '').toLowerCase().includes(q))
+          .map(s => {
+            const t = taken.get(s);
+            return t
+              ? `<div class="neon-border rounded-2xl bg-card/90 p-4"><div class="text-xs font-orbitron text-violet-300">SLOT #${s} • CONFIRMED</div><div class="font-orbitron font-bold text-white mt-1">${esc(t.team_name)}</div><div class="text-xs text-slate-400 mt-1">IGL: ${esc(t.captain_name)}</div></div>`
+              : `<div class="rounded-2xl border border-dashed border-cyan-500/30 bg-surface/60 p-4"><div class="text-xs font-orbitron text-slate-400">SLOT #${s} • OPEN</div><button type="button" data-pick-slot="${s}" class="cursor-pointer mt-3 w-full py-2 rounded-xl bg-cyan-500/15 text-cyan-200 text-xs font-orbitron uppercase">Book Slot</button></div>`;
+          }).join('');
+
+        const sorted = [...teamsData].sort((a, b) => ((b.kill_pts||0)+(b.place_pts||0)) - ((a.kill_pts||0)+(a.place_pts||0)) || (b.booyah||0)-(a.booyah||0));
+        document.getElementById('leaderboard-tbody').innerHTML = sorted.length
+          ? sorted.map((t, i) => `<tr class="hover:bg-white/5"><td class="py-3 px-4 text-center font-orbitron font-bold text-amber-300">#${i+1}</td><td class="py-3 px-4 font-orbitron font-bold text-white">${esc(t.team_name)}</td><td class="py-3 px-3 text-center">#${t.slot}</td><td class="py-3 px-3 text-center">${t.matches||0}</td><td class="py-3 px-3 text-center">${t.booyah||0}</td><td class="py-3 px-3 text-center">${t.kill_pts||0}</td><td class="py-3 px-3 text-center">${t.place_pts||0}</td><td class="py-3 px-4 text-center font-orbitron font-black text-cyan-300">${(t.kill_pts||0)+(t.place_pts||0)}</td></tr>`).join('')
+          : `<tr><td colspan="8" class="py-8 text-center text-slate-400">No teams yet.</td></tr>`;
+
+        if (isAdmin) {
+          document.getElementById('admin-scores-tbody').innerHTML = [...teamsData].sort((a,b)=>a.slot-b.slot).map(t => `
+            <tr data-id="${t.id}">
+              <td class="py-3 px-4 font-orbitron text-white">#${t.slot} ${esc(t.team_name)}</td>
+              <td class="py-3 px-2 text-center"><input class="m-in w-16 px-2 py-1 rounded bg-obsidian border border-white/15 text-center" type="number" value="${t.matches||0}" /></td>
+              <td class="py-3 px-2 text-center"><input class="b-in w-16 px-2 py-1 rounded bg-obsidian border border-white/15 text-center" type="number" value="${t.booyah||0}" /></td>
+              <td class="py-3 px-2 text-center"><input class="k-in w-16 px-2 py-1 rounded bg-obsidian border border-white/15 text-center" type="number" value="${t.kill_pts||0}" /></td>
+              <td class="py-3 px-2 text-center"><input class="p-in w-16 px-2 py-1 rounded bg-obsidian border border-white/15 text-center" type="number" value="${t.place_pts||0}" /></td>
+              <td class="py-3 px-4 text-right space-x-2">
+                <button type="button" data-save-score="${t.id}" class="cursor-pointer px-3 py-1 rounded bg-emerald-600 text-white text-xs font-orbitron">Save</button>
+                <button type="button" data-del-team="${t.id}" class="cursor-pointer px-3 py-1 rounded bg-rose-600 text-white text-xs font-orbitron">Delete</button>
+              </td>
+            </tr>`).join('');
+          document.getElementById('set-title').value = settings.title;
+          document.getElementById('set-upi').value = settings.upiId;
+          document.getElementById('set-pin').value = settings.adminPin;
+          document.getElementById('set-fee').value = settings.entryFee;
+          document.getElementById('set-prize').value = settings.prizePool;
+          document.getElementById('set-slots').value = settings.totalSlots;
+        }
+      }
+
+      async function fetchOnlineData() {
+        if (!sb) return;
+        const { data: cfgRows } = await sb.from('tournament_config').select('*').eq('id', 1).maybeSingle();
+        if (cfgRows) {
+          settings = {
+            title: cfgRows.title,
+            entryFee: cfgRows.entry_fee,
+            prizePool: cfgRows.prize_pool,
+            totalSlots: cfgRows.total_slots,
+            upiId: cfgRows.upi_id,
+            adminPin: cfgRows.admin_pin || DEFAULT_PIN,
+          };
+        }
+        const { data: teamRows } = await sb.from('tournament_teams').select('*').order('slot', { ascending: true });
+        teamsData = teamRows || [];
+        renderAll();
+      }
+
+      function initSupabase(url, key) {
+        sb = window.supabase.createClient(url, key);
+        document.getElementById('cloud-setup-banner').classList.add('hidden');
+        fetchOnlineData();
+        sb.channel('dgg-live')
+          .on('postgres_changes', { event: '*', schema: 'public', table: 'tournament_teams' }, fetchOnlineData)
+          .on('postgres_changes', { event: '*', schema: 'public', table: 'tournament_config' }, fetchOnlineData)
+          .subscribe();
+      }
+
+      document.addEventListener('click', async (e) => {
+        const nav = e.target.closest('[data-tab]');
+        if (nav) return switchTab(nav.dataset.tab);
+        const pick = e.target.closest('[data-pick-slot]');
+        if (pick) {
+          switchTab('register');
+          document.getElementById('reg-slot-select').value = pick.dataset.pickSlot;
+          return;
+        }
+        const saveBtn = e.target.closest('[data-save-score]');
+        if (saveBtn && sb) {
+          const id = saveBtn.dataset.saveScore;
+          const tr = document.querySelector(`tr[data-id="${id}"]`);
+          await sb.from('tournament_teams').update({
+            matches: Number(tr.querySelector('.m-in').value) || 0,
+            booyah: Number(tr.querySelector('.b-in').value) || 0,
+            kill_pts: Number(tr.querySelector('.k-in').value) || 0,
+            place_pts: Number(tr.querySelector('.p-in').value) || 0,
+          }).eq('id', id);
+          toast('Score updated online!');
+          fetchOnlineData();
+          return;
+        }
+        const delBtn = e.target.closest('[data-del-team]');
+        if (delBtn && sb) {
+          await sb.from('tournament_teams').delete().eq('id', delBtn.dataset.delTeam);
+          toast('Team removed online.');
+          fetchOnlineData();
+        }
+      });
+
+      document.getElementById('btn-open-cloud-modal').addEventListener('click', () => openModal('cloud-modal'));
+      document.getElementById('btn-close-cloud').addEventListener('click', () => closeModal('cloud-modal'));
+      document.getElementById('btn-close-payment').addEventListener('click', () => closeModal('payment-modal'));
+      document.getElementById('team-search-input').addEventListener('input', renderAll);
+
+      document.getElementById('cloud-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const url = document.getElementById('sb-url').value.trim();
+        const key = document.getElementById('sb-key').value.trim();
+        localStorage.setItem(CFG_STORAGE, JSON.stringify({ url, key }));
+        closeModal('cloud-modal');
+        initSupabase(url, key);
+        toast('Connected to Supabase Online DB!');
+      });
+
+      document.getElementById('btn-copy-upi').addEventListener('click', () => {
+        navigator.clipboard?.writeText(settings.upiId);
+        toast('UPI ID copied!');
+      });
+
+      document.getElementById('registration-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        if (!sb) return toast('Connect Supabase first using the top banner.', 'error');
+        const slot = Number(document.getElementById('reg-slot-select').value) || getNextOpenSlot();
+        if (!slot) return toast('All slots full!', 'error');
+        pendingReg = {
+          slot,
+          team_name: document.getElementById('reg-team-name').value.trim(),
+          captain_name: document.getElementById('reg-captain-name').value.trim(),
+          phone: document.getElementById('reg-phone').value.trim(),
+          igl_uid: document.getElementById('reg-igl-uid').value.trim(),
+        };
+        const uri = `upi://pay?pa=${encodeURIComponent(settings.upiId)}&pn=${encodeURIComponent('DGG ESPORTS')}&am=${settings.entryFee}&cu=INR`;
+        document.getElementById('modal-team-summary').textContent = `${pendingReg.team_name} • Slot #${slot} • ₹${settings.entryFee}`;
+        document.getElementById('upi-deep-link').href = uri;
+        document.getElementById('upi-qr-img').src = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(uri)}`;
+        openModal('payment-modal');
+      });
+
+      document.getElementById('utr-confirm-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (!sb || !pendingReg) return;
+        const utr = document.getElementById('utr-input').value.trim();
+        const { error } = await sb.from('tournament_teams').insert({ ...pendingReg, utr, status: 'CONFIRMED' });
+        if (error) return toast('Slot taken or DB error: ' + error.message, 'error');
+        closeModal('payment-modal');
+        document.getElementById('registration-form').reset();
+        pendingReg = null;
+        toast('Slot locked online for everyone!');
+        fetchOnlineData();
+        switchTab('teams');
+      });
+
+      document.getElementById('admin-login-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        if (document.getElementById('admin-pin-input').value.trim() === settings.adminPin) {
+          isAdmin = true;
+          document.getElementById('admin-login-box').classList.add('hidden');
+          document.getElementById('admin-dashboard').classList.remove('hidden');
+          renderAll();
+        } else toast('Wrong PIN', 'error');
+      });
+
+      document.getElementById('btn-admin-logout').addEventListener('click', () => {
+        isAdmin = false;
+        document.getElementById('admin-dashboard').classList.add('hidden');
+        document.getElementById('admin-login-box').classList.remove('hidden');
+      });
+
+      document.getElementById('admin-settings-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (!sb) return;
+        await sb.from('tournament_config').upsert({
+          id: 1,
+          title: document.getElementById('set-title').value.trim(),
+          upi_id: document.getElementById('set-upi').value.trim(),
+          admin_pin: document.getElementById('set-pin').value.trim(),
+          entry_fee: Number(document.getElementById('set-fee').value) || 100,
+          prize_pool: Number(document.getElementById('set-prize').value) || 1000,
+          total_slots: Number(document.getElementById('set-slots').value) || 12,
+        });
+        toast('Online settings saved!');
+        fetchOnlineData();
+      });
+
+      switchTab('register');
+      renderAll();
+      try {
+        const saved = JSON.parse(localStorage.getItem(CFG_STORAGE) || 'null');
+        if (saved?.url && saved?.key) initSupabase(saved.url, saved.key);
+      } catch {}
+    });
+  </script>
+</body>
+</html>
